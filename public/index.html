@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>CRUD Productos</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Gestión de Productos</h1>
+
+    <div class="card">
+        <h2>Agregar Producto</h2>
+        <form id="form">
+            <input type="text" id="nombre" placeholder="Nombre del producto" required>
+            <button type="submit" class="btn primary">Guardar</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Lista de Productos</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="tabla"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+async function cargarProductos() {
+    const res = await fetch("/productos");
+    const data = await res.json();
+
+    const tabla = document.getElementById("tabla");
+    tabla.innerHTML = "";
+
+    data.forEach(p => {
+        tabla.innerHTML += `
+            <tr>
+                <td>${p.Id}</td>
+                <td>${p.Nombre}</td>
+                <td>
+                    <button class="btn edit" onclick="editar(${p.Id}, '${p.Nombre}')">Editar</button>
+                    <button class="btn delete" onclick="eliminar(${p.Id})">Eliminar</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+document.getElementById("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const nombre = document.getElementById("nombre").value;
+
+    await fetch("/productos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre })
+    });
+
+    cargarProductos();
+    e.target.reset();
+});
+
+async function eliminar(id) {
+    if (!confirm("¿Eliminar producto?")) return;
+
+    await fetch(`/productos/${id}`, {
+        method: "DELETE"
+    });
+
+    cargarProductos();
+}
+
+async function editar(id, nombreActual) {
+    const nuevoNombre = prompt("Nuevo nombre:", nombreActual);
+    if (!nuevoNombre) return;
+
+    await fetch(`/productos/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre: nuevoNombre })
+    });
+
+    cargarProductos();
+}
+
+cargarProductos();
+</script>
+
+</body>
+</html>
